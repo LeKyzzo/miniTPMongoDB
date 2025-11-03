@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>miniTPMongoDB – Test UI (Voitures)</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 24px; line-height: 1.4; }
+    h1 { margin-bottom: 0; }
+    small { color: #666; }
+    section { border: 1px solid #ddd; padding: 16px; border-radius: 8px; margin-bottom: 20px; }
+    label { display: block; margin: 6px 0 2px; font-size: 14px; }
+    input, textarea, select { width: 100%; padding: 8px; margin-bottom: 8px; box-sizing: border-box; }
+    button { padding: 8px 12px; cursor: pointer; }
+    .row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    pre { background: #f6f8fa; padding: 12px; overflow: auto; }
+    .muted { color: #777; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <h1>miniTPMongoDB – UI de test</h1>
+  <small>Thème: Voitures | Endpoints: POST/GET /items, GET /search</small>
+
+  <section>
+    <h2>Créer une voiture (POST /items)</h2>
+    <div class="row">
+      <div>
+        <label>Make</label>
+        <input id="create-make" placeholder="Toyota, Peugeot, BMW..." />
+      </div>
+      <div>
+        <label>Model</label>
+        <input id="create-model" placeholder="Corolla, 208, Serie 3..." />
+      </div>
+      <div>
+        <label>Year</label>
+        <input id="create-year" type="number" placeholder="2018" />
+      </div>
+      <div>
+        <label>Fuel Type</label>
+        <input id="create-fuel" placeholder="Essence, Diesel, Hybride, Electrique" />
+      </div>
+      <div>
+        <label>Transmission</label>
+        <input id="create-gear" placeholder="Manuelle ou Automatique" />
+      </div>
+      <div>
+        <label>Tags (séparés par des virgules)</label>
+        <input id="create-tags" placeholder="compacte, urbaine" />
+      </div>
+    </div>
+    <label>Description</label>
+    <textarea id="create-desc" rows="3" placeholder="Description optionnelle..."></textarea>
+    <button id="btn-create">Créer</button>
+    <div class="muted">Retour:</div>
+    <pre id="out-create"></pre>
+  </section>
+
+  <section>
+    <h2>Lire une voiture par ID (GET /items/:id)</h2>
+    <label>ID</label>
+    <input id="get-id" placeholder="_id MongoDB" />
+    <button id="btn-get">Lire</button>
+    <div class="muted">Retour:</div>
+    <pre id="out-get"></pre>
+  </section>
+
+  <section>
+    <h2>Lister les voitures (GET /items)</h2>
+    <div class="row">
+      <div>
+        <label>Page</label>
+        <input id="list-page" type="number" value="1" />
+      </div>
+      <div>
+        <label>Limit</label>
+        <input id="list-limit" type="number" value="5" />
+      </div>
+    </div>
+    <button id="btn-list">Lister</button>
+    <div class="muted">Retour:</div>
+    <pre id="out-list"></pre>
+  </section>
+
+  <section>
+    <h2>Recherche (GET /search)</h2>
+    <div class="row">
+      <div>
+        <label>keyword (obligatoire)</label>
+        <input id="search-keyword" placeholder="Make, Model ou texte description" />
+      </div>
+      <div>
+        <label>fuelType</label>
+        <input id="search-fuel" placeholder="Essence / Diesel / ..." />
+      </div>
+      <div>
+        <label>maxYear</label>
+        <input id="search-maxyear" type="number" placeholder="2020" />
+      </div>
+      <div>
+        <label>transmission</label>
+        <input id="search-gear" placeholder="Manuelle / Automatique" />
+      </div>
+      <div>
+        <label>tag</label>
+        <input id="search-tag" placeholder="compacte" />
+      </div>
+    </div>
+    <button id="btn-search">Rechercher</button>
+    <div class="muted">Retour:</div>
+    <pre id="out-search"></pre>
+  </section>
+
+  <script>
+    const apiBase = '';
+
+    function show(el, data) {
+      el.textContent = JSON.stringify(data, null, 2);
+    }
+
+    document.getElementById('btn-create').addEventListener('click', async () => {
+      const make = document.getElementById('create-make').value.trim();
+      const model = document.getElementById('create-model').value.trim();
+      const year = parseInt(document.getElementById('create-year').value, 10) || undefined;
+      const fuelType = document.getElementById('create-fuel').value.trim() || undefined;
+      const transmission = document.getElementById('create-gear').value.trim() || undefined;
+      const description = document.getElementById('create-desc').value.trim() || undefined;
+      const tagsRaw = document.getElementById('create-tags').value.trim();
+      const tags = tagsRaw ? tagsRaw.split(',').map(s => s.trim()).filter(Boolean) : undefined;
+
+      const res = await fetch(apiBase + '/items', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ make, model, year, fuelType, transmission, description, tags })
+      });
+      const data = await res.json();
+      show(document.getElementById('out-create'), data);
+    });
+
+    document.getElementById('btn-get').addEventListener('click', async () => {
+      const id = document.getElementById('get-id').value.trim();
+      if (!id) return;
+      const res = await fetch(apiBase + '/items/' + encodeURIComponent(id));
+      const data = await res.json();
+      show(document.getElementById('out-get'), data);
+    });
+
+    document.getElementById('btn-list').addEventListener('click', async () => {
+      const page = parseInt(document.getElementById('list-page').value, 10) || 1;
+      const limit = parseInt(document.getElementById('list-limit').value, 10) || 5;
+      const res = await fetch(apiBase + `/items?page=${page}&limit=${limit}`);
+      const data = await res.json();
+      show(document.getElementById('out-list'), data);
+    });
+
+    document.getElementById('btn-search').addEventListener('click', async () => {
+      const keyword = document.getElementById('search-keyword').value.trim();
+      if (!keyword) {
+        show(document.getElementById('out-search'), { error: 'keyword requis' });
+        return;
+      }
+      const fuelType = document.getElementById('search-fuel').value.trim();
+      const maxYear = document.getElementById('search-maxyear').value.trim();
+      const transmission = document.getElementById('search-gear').value.trim();
+      const tag = document.getElementById('search-tag').value.trim();
+
+      const params = new URLSearchParams({ keyword });
+      if (fuelType) params.set('fuelType', fuelType);
+      if (maxYear) params.set('maxYear', maxYear);
+      if (transmission) params.set('transmission', transmission);
+      if (tag) params.set('tag', tag);
+
+      const res = await fetch(apiBase + '/search?' + params.toString());
+      const data = await res.json();
+      show(document.getElementById('out-search'), data);
+    });
+  </script>
+</body>
+</html>
